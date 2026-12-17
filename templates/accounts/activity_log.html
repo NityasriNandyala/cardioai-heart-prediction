@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+
+{% block title %}Activity Log - CardioAI{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-4">
+    <div>
+        <div class="glass-pill mb-3"><i class="fa-solid fa-list-check"></i> Audit Trail</div>
+        <h2 class="fw-bold gradient-text mb-1" style="font-size:2rem;">Security &amp; Activity Log</h2>
+        <p style="color:var(--text-muted);">Tracking recent interactions with the CardioAI platform.</p>
+    </div>
+    <a href="{% url 'accounts:profile' %}" class="btn btn-outline-secondary rounded-pill px-4">
+        <i class="fa-solid fa-user-doctor me-2"></i>Profile
+    </a>
+</div>
+
+<div class="card shadow-sm">
+    <div class="card-body p-0">
+        <ul class="list-group list-group-flush">
+            {% for log in logs %}
+            <li class="list-group-item p-4">
+                <div class="d-flex align-items-center">
+                    <div class="rounded-circle p-3 me-3" style="background:var(--bg-secondary);color:var(--primary);">
+                        {% if 'Prediction' in log.action %}
+                            <i class="fa-solid fa-stethoscope"></i>
+                        {% elif 'Signed' in log.action or 'Login' in log.action or 'Register' in log.action %}
+                            <i class="fa-solid fa-right-to-bracket"></i>
+                        {% elif 'Report' in log.action or 'CSV' in log.action %}
+                            <i class="fa-solid fa-file-medical"></i>
+                        {% elif 'Password' in log.action %}
+                            <i class="fa-solid fa-key"></i>
+                        {% else %}
+                            <i class="fa-solid fa-user-pen"></i>
+                        {% endif %}
+                    </div>
+                    <div>
+                        <h6 class="mb-1 fw-bold" style="color:var(--text-dark);">{{ log.action }}</h6>
+                        <div class="small" style="color:var(--text-muted);">
+                            <span class="me-3"><i class="fa-regular fa-clock me-1"></i> {{ log.timestamp|date:"M d, Y H:i:s" }}</span>
+                            {% if log.ip_address %}
+                                <span class="me-3"><i class="fa-solid fa-network-wired me-1"></i> IP: {{ log.ip_address }}</span>
+                            {% endif %}
+                            {% if log.details %}
+                                <span><i class="fa-solid fa-circle-info me-1"></i> {{ log.details }}</span>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+            </li>
+            {% empty %}
+            <li class="list-group-item p-5 text-center" style="color:var(--text-muted);">
+                No activity recorded yet.
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+</div>
+{% endblock %}

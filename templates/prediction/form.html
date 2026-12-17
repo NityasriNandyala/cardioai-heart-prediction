@@ -1,0 +1,457 @@
+{% extends "base.html" %}
+
+{% block title %}Real-Time Assessment - CardioAI{% endblock %}
+
+{% block extra_css %}
+<style>
+.step-section-header {
+    background: linear-gradient(135deg, rgba(79,70,229,0.08), rgba(124,58,237,0.05));
+    border: 1px solid rgba(79,70,229,0.15);
+    border-radius: 12px;
+    padding: 12px 18px;
+    margin-bottom: 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+.step-section-header .step-num {
+    width: 32px; height: 32px;
+    background: var(--primary-gradient);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    color: white; font-weight: 800; font-size: 0.85rem;
+    flex-shrink: 0;
+}
+.field-hint {
+    font-size: 0.76rem;
+    color: var(--text-muted);
+    margin-top: 4px;
+}
+.analyze-btn {
+    background: var(--primary-gradient);
+    border: none;
+    color: white;
+    padding: 14px 34px;
+    border-radius: 50px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.3s;
+    box-shadow: 0 8px 25px rgba(79,70,229,0.35);
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-family: 'Outfit', sans-serif;
+}
+.analyze-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 30px rgba(79,70,229,0.5);
+}
+.realtime-panel {
+    position: sticky;
+    top: 88px;
+}
+.live-pulse-dot {
+    width: 9px; height: 9px; border-radius: 50%;
+    background: #10B981; display: inline-block;
+    box-shadow: 0 0 0 4px rgba(16,185,129,0.2);
+}
+.consensus-pill {
+    font-size: 0.76rem;
+    padding: 6px 10px;
+    border-radius: 10px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+    <div>
+        <div class="glass-pill mb-3"><i class="fa-solid fa-bolt"></i> Real-Time ML Screening</div>
+        <h2 class="fw-bold gradient-text mb-1" style="font-size:2rem;">Real-Time Heart Disease Assessment</h2>
+        <p style="color:var(--text-muted);" class="mb-0">Risk probability, health score, and SHAP drivers update live as you enter clinical parameters</p>
+    </div>
+    <div class="d-flex gap-2 flex-wrap">
+        <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-3" onclick="applyPreset('low')">
+            <i class="fa-solid fa-heart-circle-check me-1"></i>Healthy Sample
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-warning rounded-pill px-3" onclick="applyPreset('moderate')">
+            <i class="fa-solid fa-circle-info me-1"></i>Moderate Sample
+        </button>
+        <button type="button" class="btn btn-sm btn-outline-danger rounded-pill px-3" onclick="applyPreset('high')">
+            <i class="fa-solid fa-heart-pulse me-1"></i>High Risk Sample
+        </button>
+        <a href="{% url 'prediction:history' %}" class="btn btn-sm btn-outline-secondary rounded-pill px-3">
+            <i class="fa-solid fa-clock-rotate-left me-1"></i>History
+        </a>
+    </div>
+</div>
+
+<div class="alert rounded-3 mb-4" style="background:rgba(79,70,229,0.08);border:1px solid rgba(79,70,229,0.2);color:var(--text-dark);" role="alert">
+    <i class="fa-solid fa-shield-halved text-primary me-2"></i>
+    <strong>Clinical Tool Notice:</strong> This real-time AI assessment is for screening and educational purposes only.
+    <strong class="text-primary">Always consult a licensed cardiologist for medical diagnosis.</strong>
+</div>
+
+<div class="row g-4">
+    <!-- Left Column: Clinical Input Form -->
+    <div class="col-lg-7">
+        <div class="card shadow-sm">
+            <div class="card-body p-4">
+                <form method="post" action="{% url 'prediction:create' %}" id="predictionForm">
+                    {% csrf_token %}
+
+                    {% if form.non_field_errors %}
+                    <div class="alert alert-danger rounded-3 mb-4">
+                        {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+                    </div>
+                    {% endif %}
+
+                    <!-- ML Model Selection -->
+                    <div class="mb-4 p-3 rounded-3" style="background:var(--bg-secondary);border:1px solid var(--border-color);">
+                        <div class="row align-items-center g-2">
+                            <div class="col-md-5">
+                                <label for="modelChoice" class="form-label mb-0">
+                                    <i class="fa-solid fa-brain text-primary me-1"></i> Active ML Model
+                                </label>
+                            </div>
+                            <div class="col-md-7">
+                                <select name="model_choice" id="modelChoice" class="form-select">
+                                    <option value="auto" {% if selected_model == 'auto' %}selected{% endif %}>Auto-Selected Best Model (Recommended)</option>
+                                    {% for m in available_models %}
+                                    <option value="{{ m }}" {% if selected_model == m %}selected{% endif %}>{{ m }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section 1 -->
+                    <div class="step-section-header">
+                        <div class="step-num">1</div>
+                        <div>
+                            <div class="fw-bold" style="color:var(--text-dark);">Patient Demographics &amp; Symptoms</div>
+                            <div class="field-hint mt-0">Age, gender, and chest pain presentation</div>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label" for="{{ form.age.id_for_label }}">{{ form.age.label }}</label>
+                            {{ form.age }}
+                            {% if form.age.errors %}<div class="text-danger small mt-1">{{ form.age.errors.0 }}</div>{% endif %}
+                            <div class="field-hint">1–120 years</div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label" for="{{ form.sex.id_for_label }}">{{ form.sex.label }}</label>
+                            {{ form.sex }}
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label" for="{{ form.cp.id_for_label }}">{{ form.cp.label }}</label>
+                            {{ form.cp }}
+                            <div class="field-hint">Chest pain classification</div>
+                        </div>
+                    </div>
+
+                    <!-- Section 2 -->
+                    <div class="step-section-header">
+                        <div class="step-num">2</div>
+                        <div>
+                            <div class="fw-bold" style="color:var(--text-dark);">Clinical Vitals &amp; Lab Values</div>
+                            <div class="field-hint mt-0">Blood pressure, cholesterol, and fasting glucose</div>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label" for="{{ form.trestbps.id_for_label }}">{{ form.trestbps.label }}</label>
+                            {{ form.trestbps }}
+                            {% if form.trestbps.errors %}<div class="text-danger small mt-1">{{ form.trestbps.errors.0 }}</div>{% endif %}
+                            <div class="field-hint">mmHg (Normal: &lt;120)</div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label" for="{{ form.chol.id_for_label }}">{{ form.chol.label }}</label>
+                            {{ form.chol }}
+                            {% if form.chol.errors %}<div class="text-danger small mt-1">{{ form.chol.errors.0 }}</div>{% endif %}
+                            <div class="field-hint">mg/dl (Normal: &lt;200)</div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label" for="{{ form.fbs.id_for_label }}">{{ form.fbs.label }}</label>
+                            {{ form.fbs }}
+                            <div class="field-hint">Relative to 120 mg/dl</div>
+                        </div>
+                    </div>
+
+                    <!-- Section 3 -->
+                    <div class="step-section-header">
+                        <div class="step-num">3</div>
+                        <div>
+                            <div class="fw-bold" style="color:var(--text-dark);">Diagnostic &amp; Exercise Metrics</div>
+                            <div class="field-hint mt-0">Resting ECG, peak heart rate, and exercise angina</div>
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label" for="{{ form.restecg.id_for_label }}">{{ form.restecg.label }}</label>
+                            {{ form.restecg }}
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label" for="{{ form.thalach.id_for_label }}">{{ form.thalach.label }}</label>
+                            {{ form.thalach }}
+                            {% if form.thalach.errors %}<div class="text-danger small mt-1">{{ form.thalach.errors.0 }}</div>{% endif %}
+                            <div class="field-hint">Max bpm (50–250)</div>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label" for="{{ form.exang.id_for_label }}">{{ form.exang.label }}</label>
+                            {{ form.exang }}
+                        </div>
+                    </div>
+
+                    <!-- Section 4 -->
+                    <div class="step-section-header">
+                        <div class="step-num">4</div>
+                        <div>
+                            <div class="fw-bold" style="color:var(--text-dark);">Advanced Cardiac Parameters</div>
+                            <div class="field-hint mt-0">ST segment depression, slope, vessels, and thalassemia</div>
+                        </div>
+                    </div>
+
+                    <div class="row mb-4">
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label" for="{{ form.oldpeak.id_for_label }}">{{ form.oldpeak.label }}</label>
+                            {{ form.oldpeak }}
+                            {% if form.oldpeak.errors %}<div class="text-danger small mt-1">{{ form.oldpeak.errors.0 }}</div>{% endif %}
+                            <div class="field-hint">0.0 – 10.0</div>
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label" for="{{ form.slope.id_for_label }}">{{ form.slope.label }}</label>
+                            {{ form.slope }}
+                        </div>
+                        <div class="col-md-2 mb-3">
+                            <label class="form-label" for="{{ form.ca.id_for_label }}">{{ form.ca.label }}</label>
+                            {{ form.ca }}
+                        </div>
+                        <div class="col-md-3 mb-3">
+                            <label class="form-label" for="{{ form.thal.id_for_label }}">{{ form.thal.label }}</label>
+                            {{ form.thal }}
+                        </div>
+                    </div>
+
+                    <div class="border-top pt-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
+                        <button type="reset" class="btn btn-outline-secondary rounded-pill px-4" onclick="setTimeout(runRealtimePrediction, 50)">
+                            <i class="fa-solid fa-rotate-left me-1"></i> Reset
+                        </button>
+                        <button type="submit" class="analyze-btn" id="submitBtn">
+                            <i class="fa-solid fa-floppy-disk"></i>
+                            Save &amp; Generate Report
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Column: Live Real-Time AI Risk Preview -->
+    <div class="col-lg-5">
+        <div class="card shadow-sm realtime-panel">
+            <div class="card-header d-flex justify-content-between align-items-center">
+                <h6 class="m-0 fw-bold">
+                    <span class="live-pulse-dot me-2"></span>Real-Time AI Risk Monitor
+                </h6>
+                <span class="badge" id="liveModelBadge" style="background:rgba(79,70,229,0.1);color:var(--primary);border:1px solid rgba(79,70,229,0.2);">
+                    Loading...
+                </span>
+            </div>
+            <div class="card-body p-4">
+                <div id="liveStatusError" class="alert alert-warning small py-2 d-none"></div>
+
+                <!-- Risk Gauge & Score -->
+                <div class="row text-center g-3 mb-4">
+                    <div class="col-6">
+                        <div class="p-3 rounded-3 h-100" style="background:var(--bg-secondary);">
+                            <div class="text-uppercase fw-bold mb-2" style="font-size:0.7rem;color:var(--text-muted);letter-spacing:1px;">Disease Risk</div>
+                            <div id="liveProbability" style="font-size:2.4rem;font-weight:800;color:var(--secondary);">--%</div>
+                            <div id="liveRiskBadge" class="badge badge-risk-low mt-1">LOW RISK</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3 rounded-3 h-100" style="background:var(--bg-secondary);">
+                            <div class="text-uppercase fw-bold mb-2" style="font-size:0.7rem;color:var(--text-muted);letter-spacing:1px;">Health Score</div>
+                            <svg viewBox="0 0 36 36" class="circular-chart" style="width:74px;height:74px;">
+                                <path class="circle-bg" d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831" />
+                                <path id="liveScoreArc" class="circle" stroke-dasharray="80, 100"
+                                      d="M18 2.0845 a 15.9155 15.9155 0 0 1 0 31.831 a 15.9155 15.9155 0 0 1 0 -31.831"
+                                      stroke="#10B981" />
+                                <text x="18" y="21" text-anchor="middle" font-size="8.5" font-weight="800" id="liveScoreText" fill="#10B981">--</text>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live SHAP Factors -->
+                <div class="mb-4">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="fw-bold mb-0 small text-uppercase" style="letter-spacing:0.8px;color:var(--text-muted);">
+                            <i class="fa-solid fa-brain text-primary me-1"></i> Live Top Risk Drivers (SHAP)
+                        </h6>
+                    </div>
+                    <div id="liveShapContainer" class="d-flex flex-column gap-2">
+                        <div class="text-muted small">Adjust any parameter to compute SHAP drivers...</div>
+                    </div>
+                </div>
+
+                <!-- Multi-Model Consensus -->
+                <div>
+                    <h6 class="fw-bold mb-2 small text-uppercase" style="letter-spacing:0.8px;color:var(--text-muted);">
+                        <i class="fa-solid fa-network-wired text-primary me-1"></i> Multi-Model Consensus
+                    </h6>
+                    <div id="liveConsensusContainer" class="d-flex flex-wrap gap-2">
+                        <span class="text-muted small">Computing consensus...</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const REALTIME_API_URL = "{% url 'prediction:realtime_api' %}";
+const formEl = document.getElementById('predictionForm');
+let debounceTimer = null;
+
+const PRESETS = {
+    low: { age: 41, sex: 0, cp: 1, trestbps: 118, chol: 192, fbs: 0, restecg: 0, thalach: 174, exang: 0, oldpeak: 0.0, slope: 0, ca: 0, thal: 0 },
+    moderate: { age: 55, sex: 1, cp: 2, trestbps: 136, chol: 245, fbs: 0, restecg: 1, thalach: 146, exang: 0, oldpeak: 1.4, slope: 1, ca: 1, thal: 0 },
+    high: { age: 63, sex: 1, cp: 3, trestbps: 158, chol: 295, fbs: 1, restecg: 1, thalach: 114, exang: 1, oldpeak: 2.8, slope: 2, ca: 2, thal: 2 }
+};
+
+function applyPreset(level) {
+    const preset = PRESETS[level];
+    if (!preset) return;
+    Object.entries(preset).forEach(([key, val]) => {
+        const field = formEl.querySelector(`[name="${key}"]`);
+        if (field) field.value = val;
+    });
+    runRealtimePrediction();
+}
+
+function collectPayload() {
+    const data = {};
+    const fields = ['age','sex','cp','trestbps','chol','fbs','restecg','thalach','exang','oldpeak','slope','ca','thal','model_choice'];
+    fields.forEach(name => {
+        const el = formEl.querySelector(`[name="${name}"]`);
+        if (el) data[name] = el.value;
+    });
+    return data;
+}
+
+function renderLivePrediction(data) {
+    const errBox = document.getElementById('liveStatusError');
+    errBox.classList.add('d-none');
+
+    document.getElementById('liveModelBadge').textContent = data.model_name;
+    const probEl = document.getElementById('liveProbability');
+    const badgeEl = document.getElementById('liveRiskBadge');
+    const scoreArc = document.getElementById('liveScoreArc');
+    const scoreText = document.getElementById('liveScoreText');
+
+    probEl.textContent = `${data.probability}%`;
+    scoreText.textContent = data.health_score;
+    scoreArc.setAttribute('stroke-dasharray', `${data.health_score}, 100`);
+
+    let color = '#10B981', badgeClass = 'badge-risk-low', label = 'LOW RISK';
+    if (data.risk_level === 'critical') {
+        color = '#EF4444'; badgeClass = 'badge-risk-critical'; label = 'CRITICAL RISK';
+    } else if (data.risk_level === 'high') {
+        color = '#EF4444'; badgeClass = 'badge-risk-high'; label = 'HIGH RISK';
+    } else if (data.risk_level === 'moderate') {
+        color = '#F59E0B'; badgeClass = 'badge-risk-moderate'; label = 'MODERATE RISK';
+    }
+
+    probEl.style.color = color;
+    scoreArc.setAttribute('stroke', color);
+    scoreText.setAttribute('fill', color);
+    badgeEl.className = `badge ${badgeClass} mt-1`;
+    badgeEl.textContent = label;
+
+    // SHAP factors
+    const shapContainer = document.getElementById('liveShapContainer');
+    if (data.top_factors && data.top_factors.length > 0) {
+        shapContainer.innerHTML = data.top_factors.map(f => {
+            const isPos = f.impact > 0;
+            const barColor = isPos ? 'linear-gradient(90deg,#EF4444,#F87171)' : 'linear-gradient(90deg,#10B981,#34D399)';
+            const sign = isPos ? '+' : '';
+            const cls = isPos ? 'text-danger' : 'text-success';
+            return `
+                <div class="p-2 rounded-2" style="background:var(--bg-secondary);border:1px solid var(--border-color);">
+                    <div class="d-flex justify-content-between small fw-semibold mb-1">
+                        <span>${f.friendly_name} <span class="text-muted">(${f.value})</span></span>
+                        <span class="${cls}">${sign}${f.impact.toFixed(3)}</span>
+                    </div>
+                    <div class="factor-bar"><div class="factor-bar-fill" style="width:${f.bar_width}%;background:${barColor};"></div></div>
+                </div>`;
+        }).join('');
+    } else {
+        shapContainer.innerHTML = '<div class="text-muted small">SHAP explanation unavailable for current input.</div>';
+    }
+
+    // Consensus
+    const consensusContainer = document.getElementById('liveConsensusContainer');
+    if (data.consensus && data.consensus.length > 0) {
+        consensusContainer.innerHTML = data.consensus.map(c => {
+            const dot = c.positive ? 'text-danger' : 'text-success';
+            return `<span class="consensus-pill"><i class="fa-solid fa-circle ${dot} me-1" style="font-size:7px;"></i><strong>${c.model}:</strong> ${c.probability}%</span>`;
+        }).join('');
+    }
+}
+
+async function runRealtimePrediction() {
+    const csrfToken = formEl.querySelector('[name="csrfmiddlewaretoken"]').value;
+    const payload = collectPayload();
+    try {
+        const resp = await fetch(REALTIME_API_URL, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': csrfToken
+            },
+            body: JSON.stringify(payload)
+        });
+        const data = await resp.json();
+        if (resp.ok && data.ok) {
+            renderLivePrediction(data);
+        } else {
+            const errBox = document.getElementById('liveStatusError');
+            errBox.textContent = data.error || 'Please check highlighted values to run real-time prediction.';
+            errBox.classList.remove('d-none');
+        }
+    } catch (err) {
+        console.error('Real-time prediction failed:', err);
+    }
+}
+
+formEl.querySelectorAll('input, select').forEach(el => {
+    el.addEventListener('input', () => {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(runRealtimePrediction, 220);
+    });
+    el.addEventListener('change', () => {
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(runRealtimePrediction, 100);
+    });
+});
+
+formEl.addEventListener('submit', function() {
+    const btn = document.getElementById('submitBtn');
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Saving Assessment...';
+    btn.disabled = true;
+});
+
+document.addEventListener('DOMContentLoaded', runRealtimePrediction);
+</script>
+{% endblock %}

@@ -1,0 +1,138 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Account - CardioAI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark fixed-top" style="background: rgba(15, 23, 42, 0.85) !important; border-bottom: 1px solid rgba(255,255,255,0.08);">
+        <div class="container">
+            <a class="navbar-brand fw-bold d-flex align-items-center gap-2 text-white" href="{% url 'dashboard:landing' %}">
+                <i class="fa-solid fa-heart-pulse text-info"></i> CardioAI
+            </a>
+            <div class="ms-auto d-flex align-items-center gap-2">
+                <a href="{% url 'dashboard:landing' %}" class="btn btn-sm btn-outline-light rounded-pill px-3">
+                    <i class="fa-solid fa-house me-1"></i> Home
+                </a>
+                <a href="{% url 'accounts:login' %}" class="btn btn-sm btn-primary rounded-pill px-3">
+                    Sign In
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="auth-wrapper py-5">
+        <div class="auth-card mt-5" style="max-width: 580px;">
+            <div class="auth-logo">
+                <i class="fa-solid fa-user-doctor fa-3x mb-2"></i>
+                <h2>Create Account</h2>
+                <p class="text-muted mb-0">Join CardioAI for real-time heart disease screening</p>
+            </div>
+
+            <form method="post" action="{% url 'accounts:register' %}">
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger rounded-3 py-2 px-3 small">
+                        {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+                    </div>
+                {% endif %}
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="{{ form.first_name.id_for_label }}" class="form-label fw-medium">{{ form.first_name.label }}</label>
+                        {{ form.first_name }}
+                        {% if form.first_name.errors %}<div class="text-danger small mt-1">{{ form.first_name.errors.0 }}</div>{% endif %}
+                    </div>
+                    <div class="col-md-6 mb-3">
+                        <label for="{{ form.last_name.id_for_label }}" class="form-label fw-medium">{{ form.last_name.label }}</label>
+                        {{ form.last_name }}
+                        {% if form.last_name.errors %}<div class="text-danger small mt-1">{{ form.last_name.errors.0 }}</div>{% endif %}
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="{{ form.username.id_for_label }}" class="form-label fw-medium">
+                        {{ form.username.label }} <span class="text-danger">*</span>
+                    </label>
+                    {{ form.username }}
+                    {% if form.username.errors %}<div class="text-danger small mt-1">{{ form.username.errors.0 }}</div>{% endif %}
+                </div>
+
+                <div class="mb-3">
+                    <label for="{{ form.email.id_for_label }}" class="form-label fw-medium">
+                        {{ form.email.label }} <span class="text-danger">*</span>
+                    </label>
+                    {{ form.email }}
+                    {% if form.email.errors %}<div class="text-danger small mt-1">{{ form.email.errors.0 }}</div>{% endif %}
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6 mb-3">
+                        <label for="{{ form.password1.id_for_label }}" class="form-label fw-medium">
+                            {{ form.password1.label }} <span class="text-danger">*</span>
+                        </label>
+                        <div class="input-group">
+                            {{ form.password1 }}
+                            <button type="button" class="btn btn-outline-secondary" onclick="togglePassword('{{ form.password1.id_for_label }}', this)" aria-label="Toggle password visibility" style="border-color: rgba(255,255,255,0.12); color: rgba(255,255,255,0.7);">
+                                <i class="fa-regular fa-eye"></i>
+                            </button>
+                        </div>
+                        {% if form.password1.errors %}<div class="text-danger small mt-1">{{ form.password1.errors.0 }}</div>{% endif %}
+                    </div>
+                    <div class="col-md-6 mb-4">
+                        <label for="{{ form.password2.id_for_label }}" class="form-label fw-medium">
+                            {{ form.password2.label }} <span class="text-danger">*</span>
+                        </label>
+                        <div class="input-group">
+                            {{ form.password2 }}
+                            <button type="button" class="btn btn-outline-secondary" onclick="togglePassword('{{ form.password2.id_for_label }}', this)" aria-label="Toggle password visibility" style="border-color: rgba(255,255,255,0.12); color: rgba(255,255,255,0.7);">
+                                <i class="fa-regular fa-eye"></i>
+                            </button>
+                        </div>
+                        {% if form.password2.errors %}<div class="text-danger small mt-1">{{ form.password2.errors.0 }}</div>{% endif %}
+                    </div>
+                </div>
+
+                <div class="mb-4 small text-muted">
+                    <i class="fa-solid fa-shield-halved me-1 text-info"></i>
+                    Password must be at least 8 characters and not entirely numeric.
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 py-2 fw-bold rounded-pill">
+                    Create Account <i class="fa-solid fa-arrow-right ms-1"></i>
+                </button>
+            </form>
+
+            <div class="text-center mt-4 pt-3 border-top">
+                <p class="mb-1 text-muted small">Already have an account?</p>
+                <a href="{% url 'accounts:login' %}" class="text-decoration-none fw-bold" style="color: #93C5FD;">
+                    Sign In Instead <i class="fa-solid fa-right-to-bracket ms-1"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function togglePassword(inputId, btn) {
+            const input = document.getElementById(inputId);
+            const icon = btn.querySelector('i');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.className = 'fa-regular fa-eye-slash';
+            } else {
+                input.type = 'password';
+                icon.className = 'fa-regular fa-eye';
+            }
+        }
+    </script>
+</body>
+</html>

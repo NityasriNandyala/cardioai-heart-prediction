@@ -1,0 +1,108 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sign In - CardioAI</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg navbar-dark fixed-top" style="background: rgba(15, 23, 42, 0.85) !important; border-bottom: 1px solid rgba(255,255,255,0.08);">
+        <div class="container">
+            <a class="navbar-brand fw-bold d-flex align-items-center gap-2 text-white" href="{% url 'dashboard:landing' %}">
+                <i class="fa-solid fa-heart-pulse text-info"></i> CardioAI
+            </a>
+            <div class="ms-auto d-flex align-items-center gap-2">
+                <a href="{% url 'dashboard:landing' %}" class="btn btn-sm btn-outline-light rounded-pill px-3">
+                    <i class="fa-solid fa-house me-1"></i> Home
+                </a>
+                <a href="{% url 'accounts:register' %}" class="btn btn-sm btn-primary rounded-pill px-3">
+                    Sign Up
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="auth-wrapper pt-5">
+        <div class="auth-card mt-4">
+            <div class="auth-logo">
+                <i class="fa-solid fa-heart-pulse fa-3x mb-2"></i>
+                <h2>Welcome Back</h2>
+                <p class="text-muted mb-0">Sign in to your CardioAI account</p>
+            </div>
+
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags }} rounded-3 py-2 px-3 small">
+                        {{ message }}
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            {% if form.errors %}
+                <div class="alert alert-danger rounded-3 py-2 px-3 small">
+                    <i class="fa-solid fa-circle-exclamation me-1"></i>
+                    Invalid username/email or password. Please try again.
+                </div>
+            {% endif %}
+
+            <form method="post" action="{% url 'accounts:login' %}">
+                {% csrf_token %}
+                {% if next %}
+                    <input type="hidden" name="next" value="{{ next }}">
+                {% endif %}
+
+                <div class="mb-3">
+                    <label for="{{ form.username.id_for_label }}" class="form-label fw-medium">
+                        <i class="fa-regular fa-user me-1"></i> {{ form.username.label }}
+                    </label>
+                    {{ form.username }}
+                </div>
+
+                <div class="mb-4">
+                    <label for="{{ form.password.id_for_label }}" class="form-label fw-medium">
+                        <i class="fa-solid fa-lock me-1"></i> {{ form.password.label }}
+                    </label>
+                    <div class="input-group">
+                        {{ form.password }}
+                        <button type="button" class="btn btn-outline-secondary border-start-0" onclick="togglePassword('{{ form.password.id_for_label }}', this)" aria-label="Toggle password visibility" style="border-color: rgba(255,255,255,0.12); color: rgba(255,255,255,0.7);">
+                            <i class="fa-regular fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary w-100 py-2 fw-bold rounded-pill">
+                    Sign In <i class="fa-solid fa-arrow-right ms-1"></i>
+                </button>
+            </form>
+
+            <div class="text-center mt-4 pt-3 border-top">
+                <p class="mb-1 text-muted small">New to CardioAI?</p>
+                <a href="{% url 'accounts:register' %}" class="text-decoration-none fw-bold" style="color: #93C5FD;">
+                    Create a Free Account <i class="fa-solid fa-user-plus ms-1"></i>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function togglePassword(inputId, btn) {
+            const input = document.getElementById(inputId);
+            const icon = btn.querySelector('i');
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.className = 'fa-regular fa-eye-slash';
+            } else {
+                input.type = 'password';
+                icon.className = 'fa-regular fa-eye';
+            }
+        }
+    </script>
+</body>
+</html>

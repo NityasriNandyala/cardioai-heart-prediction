@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+
+{% block title %}My Profile - CardioAI{% endblock %}
+
+{% block content %}
+<div class="d-flex justify-content-between align-items-start mb-4">
+    <div>
+        <div class="glass-pill mb-3"><i class="fa-solid fa-user-doctor"></i> Account Settings</div>
+        <h2 class="fw-bold gradient-text mb-1" style="font-size:2rem;">Professional Profile</h2>
+        <p style="color:var(--text-muted);">Manage your CardioAI profile and security settings</p>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-lg-4 mb-4">
+        <div class="card shadow-sm text-center h-100">
+            <div class="card-body py-5">
+                <div class="rounded-circle text-white d-flex align-items-center justify-content-center mx-auto mb-3"
+                     style="width: 100px; height: 100px; font-size: 2.2rem; font-weight: 800; background: var(--primary-gradient);">
+                    {{ request.user.profile.get_initials }}
+                </div>
+                <h4 class="fw-bold mb-1" style="color:var(--text-dark);">{{ request.user.profile.get_display_name }}</h4>
+                <p class="text-muted mb-3">{{ request.user.email|default:request.user.username }}</p>
+                <div class="badge" style="background:rgba(79,70,229,0.1);color:var(--primary);border:1px solid rgba(79,70,229,0.2);">
+                    {% if request.user.is_staff %}Administrator{% else %}CardioAI Member{% endif %}
+                </div>
+            </div>
+            <div class="card-footer bg-transparent border-top pb-4 pt-3">
+                <div class="d-grid gap-2">
+                    <a href="{% url 'accounts:password_change' %}" class="btn btn-outline-primary rounded-pill">
+                        <i class="fa-solid fa-key me-2"></i>Change Password
+                    </a>
+                    <a href="{% url 'accounts:activity' %}" class="btn btn-outline-secondary rounded-pill">
+                        <i class="fa-solid fa-list-check me-2"></i>View Activity Log
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-8 mb-4">
+        <div class="card shadow-sm">
+            <div class="card-header py-3">
+                <h6 class="m-0 fw-bold text-primary"><i class="fa-solid fa-pen-to-square me-2"></i>Edit Information</h6>
+            </div>
+            <div class="card-body p-4">
+                <form method="post">
+                    {% csrf_token %}
+
+                    {% if form.non_field_errors %}
+                        <div class="alert alert-danger rounded-3">
+                            {% for error in form.non_field_errors %}{{ error }}{% endfor %}
+                        </div>
+                    {% endif %}
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-medium">{{ form.first_name.label }}</label>
+                            {{ form.first_name }}
+                            {% if form.first_name.errors %}<div class="text-danger small mt-1">{{ form.first_name.errors.0 }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-medium">{{ form.last_name.label }}</label>
+                            {{ form.last_name }}
+                            {% if form.last_name.errors %}<div class="text-danger small mt-1">{{ form.last_name.errors.0 }}</div>{% endif %}
+                        </div>
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-medium">{{ form.email.label }}</label>
+                            {{ form.email }}
+                            {% if form.email.errors %}<div class="text-danger small mt-1">{{ form.email.errors.0 }}</div>{% endif %}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-medium">{{ form.phone.label }}</label>
+                            {{ form.phone }}
+                            {% if form.phone.errors %}<div class="text-danger small mt-1">{{ form.phone.errors.0 }}</div>{% endif %}
+                        </div>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-medium">{{ form.organization.label }}</label>
+                        {{ form.organization }}
+                        {% if form.organization.errors %}<div class="text-danger small mt-1">{{ form.organization.errors.0 }}</div>{% endif %}
+                    </div>
+
+                    <div class="row mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label fw-medium">{{ form.gender.label }}</label>
+                            {{ form.gender }}
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label fw-medium">{{ form.date_of_birth.label }}</label>
+                            {{ form.date_of_birth }}
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="form-label fw-medium">{{ form.bio.label }}</label>
+                        {{ form.bio }}
+                    </div>
+
+                    <hr>
+                    <div class="d-flex justify-content-end mt-3">
+                        <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold">
+                            <i class="fa-solid fa-floppy-disk me-2"></i>Save Changes
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

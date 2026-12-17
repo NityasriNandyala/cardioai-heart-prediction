@@ -1,0 +1,310 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="CardioAI - Real-Time Heart Disease Prediction Platform using Machine Learning and Explainable AI.">
+    <title>{% block title %}CardioAI - AI Heart Disease Analytics{% endblock %}</title>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Bootstrap 5 CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{% static 'css/style.css' %}">
+
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+
+    <div class="wrapper">
+        <!-- Sidebar -->
+        <nav id="sidebar">
+            <div class="sidebar-header">
+                <a href="{% url 'dashboard:home' %}" class="text-decoration-none">
+                    <h3><i class="fa-solid fa-heart-pulse"></i> CardioAI</h3>
+                </a>
+            </div>
+
+            <div class="sidebar-section-label">Main Menu</div>
+            <ul class="list-unstyled components">
+                <li class="{% if request.resolver_match.view_name == 'dashboard:home' %}active{% endif %}">
+                    <a href="{% url 'dashboard:home' %}"><i class="fa-solid fa-chart-line fa-fw"></i> Dashboard</a>
+                </li>
+                <li class="{% if request.resolver_match.view_name == 'prediction:create' %}active{% endif %}">
+                    <a href="{% url 'prediction:create' %}"><i class="fa-solid fa-stethoscope fa-fw"></i> Real-Time Assessment</a>
+                </li>
+                <li class="{% if request.resolver_match.view_name == 'prediction:history' or request.resolver_match.view_name == 'prediction:result' %}active{% endif %}">
+                    <a href="{% url 'prediction:history' %}"><i class="fa-solid fa-clock-rotate-left fa-fw"></i> History</a>
+                </li>
+            </ul>
+
+            <div class="sidebar-section-label">Analytics</div>
+            <ul class="list-unstyled components">
+                <li class="{% if request.resolver_match.view_name == 'dashboard:analytics' %}active{% endif %}">
+                    <a href="{% url 'dashboard:analytics' %}"><i class="fa-solid fa-chart-bar fa-fw"></i> Visual Analytics</a>
+                </li>
+                <li class="{% if request.resolver_match.view_name == 'dashboard:model_performance' %}active{% endif %}">
+                    <a href="{% url 'dashboard:model_performance' %}"><i class="fa-solid fa-brain fa-fw"></i> Model Performance</a>
+                </li>
+            </ul>
+
+            <div class="sidebar-section-label">Tools</div>
+            <ul class="list-unstyled components">
+                <li class="{% if request.resolver_match.view_name == 'dashboard:bmi_calculator' %}active{% endif %}">
+                    <a href="{% url 'dashboard:bmi_calculator' %}"><i class="fa-solid fa-calculator fa-fw"></i> BMI Calculator</a>
+                </li>
+            </ul>
+
+            <div class="sidebar-section-label">Account</div>
+            <ul class="list-unstyled components">
+                <li class="{% if request.resolver_match.view_name == 'accounts:profile' %}active{% endif %}">
+                    <a href="{% url 'accounts:profile' %}"><i class="fa-solid fa-user-doctor fa-fw"></i> Profile</a>
+                </li>
+                <li class="{% if request.resolver_match.view_name == 'accounts:password_change' %}active{% endif %}">
+                    <a href="{% url 'accounts:password_change' %}"><i class="fa-solid fa-key fa-fw"></i> Security &amp; Password</a>
+                </li>
+                <li class="{% if request.resolver_match.view_name == 'accounts:activity' %}active{% endif %}">
+                    <a href="{% url 'accounts:activity' %}"><i class="fa-solid fa-list-check fa-fw"></i> Activity Log</a>
+                </li>
+                {% if user.is_staff %}
+                <li>
+                    <a href="{% url 'admin:index' %}"><i class="fa-solid fa-gear fa-fw"></i> Administration</a>
+                </li>
+                {% endif %}
+            </ul>
+
+            <div class="sidebar-footer">
+                CardioAI v2.1 &copy; 2026
+            </div>
+        </nav>
+
+        <!-- Page Content -->
+        <div id="content">
+            <!-- Navbar -->
+            <nav class="navbar navbar-expand-lg navbar-light">
+                <div class="container-fluid">
+                    <button type="button" id="sidebarCollapse" class="navbar-btn me-3" aria-label="Toggle Sidebar">
+                        <i class="fa-solid fa-bars"></i>
+                    </button>
+
+                    <div class="d-none d-md-flex align-items-center gap-2">
+                        <span class="glass-pill">
+                            <i class="fa-solid fa-circle text-success" style="font-size:8px;"></i>
+                            Real-Time AI Engine Online
+                        </span>
+                    </div>
+
+                    <div class="ms-auto d-flex align-items-center gap-3">
+                        <!-- Dark Mode Toggle -->
+                        <div id="darkModeToggle" title="Toggle Dark Mode" role="button" tabindex="0">
+                            <div class="toggle-thumb">
+                                <i class="fa-solid fa-moon" id="toggleIcon"></i>
+                            </div>
+                        </div>
+
+                        <a href="{% url 'accounts:profile' %}" class="d-flex align-items-center gap-2 text-decoration-none">
+                            <div class="d-flex align-items-center justify-content-center rounded-circle"
+                                 style="width:36px;height:36px;background:var(--primary-gradient);color:white;font-weight:700;font-size:0.85rem;">
+                                {% if user.first_name or user.last_name %}
+                                    {{ user.first_name|first|upper }}{{ user.last_name|first|upper }}
+                                {% else %}
+                                    {{ user.username|slice:":2"|upper }}
+                                {% endif %}
+                            </div>
+                            <span class="fw-600 d-none d-lg-block" style="color:var(--text-dark);">
+                                {{ user.get_full_name|default:user.username }}
+                            </span>
+                        </a>
+
+                        <form method="post" action="{% url 'accounts:logout' %}" class="d-inline">
+                            {% csrf_token %}
+                            <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">
+                                <i class="fa-solid fa-right-from-bracket me-1"></i> Logout
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </nav>
+
+            <!-- Main Content Area -->
+            <div class="container-fluid p-4">
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="alert alert-{{ message.tags }} alert-dismissible fade show rounded-3" role="alert">
+                            <i class="fa-solid {% if message.tags == 'success' %}fa-check-circle{% elif message.tags == 'danger' or message.tags == 'error' %}fa-exclamation-triangle{% else %}fa-info-circle{% endif %} me-2"></i>
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+
+                {% block content %}{% endblock %}
+            </div>
+
+            <!-- Footer -->
+            <footer class="mt-auto py-3 text-center" style="border-top: 1px solid var(--border-color);">
+                <small style="color:var(--text-muted);">
+                    CardioAI &mdash; Real-Time AI Medical Analytics Platform &copy; 2026 &bull;
+                    <span class="text-danger">&#9829;</span> For informational purposes only. Always consult a physician.
+                </small>
+            </footer>
+        </div>
+    </div>
+
+    <!-- AI Health Chatbot Widget -->
+    <div class="chatbot-launcher">
+        <button class="chatbot-btn" id="chatbotToggle" title="AI Health Assistant" aria-label="Open AI Health Assistant">
+            <i class="fa-solid fa-robot" id="chatbotIcon"></i>
+        </button>
+    </div>
+
+    <div class="chatbot-window" id="chatbotWindow">
+        <div class="chatbot-header">
+            <div class="bot-avatar"><i class="fa-solid fa-heart-pulse"></i></div>
+            <div>
+                <h6>CardioAI Assistant</h6>
+                <p>Heart Health Advisor &bull; Online</p>
+            </div>
+            <button class="chatbot-close" id="chatbotClose" aria-label="Close Chatbot"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <div class="chatbot-messages" id="chatMessages">
+            <div class="chat-msg bot">
+                <div class="chat-bubble">
+                    Hello! I'm your <strong>CardioAI Health Assistant</strong>. I can answer questions about heart disease, symptoms, prevention, and healthy living. How can I help you today?
+                </div>
+            </div>
+        </div>
+        <div class="chat-quick-replies" id="quickReplies">
+            <button class="quick-reply-btn" onclick="sendQuickReply('What is heart disease?')">What is heart disease?</button>
+            <button class="quick-reply-btn" onclick="sendQuickReply('What are the symptoms?')">Symptoms</button>
+            <button class="quick-reply-btn" onclick="sendQuickReply('How to prevent heart disease?')">Prevention</button>
+            <button class="quick-reply-btn" onclick="sendQuickReply('What causes heart disease?')">Causes</button>
+        </div>
+        <div class="chatbot-input">
+            <input type="text" id="chatInput" placeholder="Ask about heart health..."
+                   onkeypress="if(event.key==='Enter') sendChatMessage()">
+            <button class="chatbot-send-btn" onclick="sendChatMessage()" aria-label="Send message">
+                <i class="fa-solid fa-paper-plane"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Bootstrap Bundle -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Custom JS -->
+    <script src="{% static 'js/main.js' %}"></script>
+
+    {% block extra_js %}{% endblock %}
+
+    <script>
+    (function() {
+        const html = document.documentElement;
+        const toggle = document.getElementById('darkModeToggle');
+        const icon = document.getElementById('toggleIcon');
+
+        const savedTheme = localStorage.getItem('cardioai-theme') || 'light';
+        html.setAttribute('data-theme', savedTheme);
+        updateIcon(savedTheme);
+
+        toggle.addEventListener('click', () => {
+            const current = html.getAttribute('data-theme');
+            const next = current === 'dark' ? 'light' : 'dark';
+            html.setAttribute('data-theme', next);
+            localStorage.setItem('cardioai-theme', next);
+            updateIcon(next);
+        });
+
+        function updateIcon(theme) {
+            icon.className = theme === 'dark' ? 'fa-solid fa-sun' : 'fa-solid fa-moon';
+        }
+    })();
+
+    const chatbotKnowledge = {
+        "what is heart disease": "**Heart Disease** refers to a range of conditions affecting your heart. The most common type is **Coronary Artery Disease (CAD)**, caused by plaque buildup in arteries. Other types include heart failure, arrhythmias, and valve disease.\n\nEarly risk detection helps guide timely prevention.",
+        "heart disease": "**Heart Disease** is a broad term for conditions affecting heart function. Coronary artery disease, heart attacks, arrhythmias, and heart failure are common forms.",
+        "symptoms": "**Common Heart Disease Symptoms:**\n• Chest pain or pressure (angina)\n• Shortness of breath\n• Irregular heartbeat (palpitations)\n• Fatigue and weakness\n• Swelling in legs/ankles/feet\n• Dizziness or lightheadedness\n\nIf you experience sudden chest pain, call emergency services immediately!",
+        "causes": "**Main Causes of Heart Disease:**\n• **High blood pressure** – strains arteries over time\n• **High cholesterol** – builds plaque in blood vessels\n• **Smoking** – damages blood vessels\n• **Diabetes** – raises cardiovascular risk\n• **Obesity & sedentary lifestyle**\n• **Family history & stress**",
+        "prevention": "**Heart Disease Prevention Tips:**\n• Quit smoking completely\n• Eat a heart-healthy diet (low sodium, saturated fat)\n• Exercise 150+ minutes per week\n• Maintain a healthy weight\n• Manage blood pressure, cholesterol & blood sugar\n• Get 7–9 hours of quality sleep",
+        "cholesterol": "**Cholesterol & Heart Health:**\n• **LDL ('Bad'):** Below 100 mg/dL\n• **HDL ('Good'):** Above 40 mg/dL\n• **Total:** Below 200 mg/dL\n• **Triglycerides:** Below 150 mg/dL",
+        "blood pressure": "**Blood Pressure Guidelines:**\n• **Normal:** Below 120/80 mmHg\n• **Elevated:** 120-129 / <80 mmHg\n• **Stage 1 Hypertension:** 130-139 / 80-89 mmHg\n• **Stage 2 Hypertension:** ≥140 / ≥90 mmHg",
+        "help": "**I can help with these topics:**\n• What is heart disease?\n• Symptoms & causes\n• Prevention strategies\n• Cholesterol & blood pressure\n• Diet & exercise",
+        "hello": "Hello! I'm **CardioAI**, your heart health advisor. What would you like to know?",
+        "hi": "Hi! Ask me about heart disease symptoms, prevention, blood pressure, or cholesterol.",
+        "thank": "You're very welcome! Stay heart-healthy.",
+        "default": "Try asking about:\n• Heart disease symptoms\n• Prevention and lifestyle tips\n• Blood pressure or cholesterol\n\nOr type **'help'** to see all topics."
+    };
+
+    function getBotResponse(userMsg) {
+        const msg = userMsg.toLowerCase().trim();
+        for (const [key, response] of Object.entries(chatbotKnowledge)) {
+            if (msg.includes(key)) return response;
+        }
+        return chatbotKnowledge['default'];
+    }
+
+    function escapeHtml(text) {
+        const div = document.createElement('div');
+        div.textContent = text;
+        return div.innerHTML;
+    }
+
+    function formatBotMsg(text) {
+        return escapeHtml(text)
+            .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+            .replace(/\n/g, '<br>');
+    }
+
+    function appendMessage(text, sender) {
+        const container = document.getElementById('chatMessages');
+        const div = document.createElement('div');
+        div.className = `chat-msg ${sender}`;
+        div.innerHTML = `<div class="chat-bubble">${sender === 'bot' ? formatBotMsg(text) : escapeHtml(text)}</div>`;
+        container.appendChild(div);
+        container.scrollTop = container.scrollHeight;
+    }
+
+    function sendChatMessage() {
+        const input = document.getElementById('chatInput');
+        const msg = input.value.trim();
+        if (!msg) return;
+        appendMessage(msg, 'user');
+        document.getElementById('quickReplies').style.display = 'none';
+        input.value = '';
+        setTimeout(() => appendMessage(getBotResponse(msg), 'bot'), 400);
+    }
+
+    function sendQuickReply(text) {
+        appendMessage(text, 'user');
+        document.getElementById('quickReplies').style.display = 'none';
+        setTimeout(() => appendMessage(getBotResponse(text), 'bot'), 350);
+    }
+
+    const chatbotToggle = document.getElementById('chatbotToggle');
+    const chatbotWindow = document.getElementById('chatbotWindow');
+    const chatbotIcon = document.getElementById('chatbotIcon');
+
+    chatbotToggle.addEventListener('click', () => {
+        chatbotWindow.classList.toggle('open');
+        chatbotIcon.className = chatbotWindow.classList.contains('open')
+            ? 'fa-solid fa-xmark' : 'fa-solid fa-robot';
+    });
+    document.getElementById('chatbotClose').addEventListener('click', () => {
+        chatbotWindow.classList.remove('open');
+        chatbotIcon.className = 'fa-solid fa-robot';
+    });
+    </script>
+</body>
+</html>
