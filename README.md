@@ -1,4 +1,4 @@
-# ❤️ CardioAI — Real-Time Heart Disease Prediction Platform
+# ❤️ CardioAI — Real-Time Heart Disease Prediction Platform By Using ML
 
 CardioAI is a full-stack, production-ready healthcare web application built with Django and an ensemble of 7 Machine Learning models. It provides **real-time heart disease risk prediction**, **Explainable AI (SHAP)** feature attribution, interactive clinical analytics, user authentication (signup, login via username or email, profile & password management), PDF/CSV diagnostic reporting, and one-click **Render** deployment.
 
